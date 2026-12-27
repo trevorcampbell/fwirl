@@ -132,6 +132,20 @@ class TestFullBuild:
         g.build()
         assert a.status == AssetStatus.Failed
 
+    def test_build_retries_failed_asset_after_clear_failure(self):
+        a = MemoryAsset("a", build_raises=True, allow_retry=False)
+        b = MemoryAsset("b", dependencies=[a])
+        g = _graph_with(b)
+        g.build()
+        a._build_raises = False
+        g.build()
+        assert a.status == AssetStatus.Failed
+        assert b.status == AssetStatus.UpstreamStopped
+        g.clear_failure(a)
+        g.build()
+        assert a.status == AssetStatus.Current
+        assert b.status == AssetStatus.Current
+
     def test_build_paused_asset_skipped(self):
         a = MemoryAsset("a")
         a.status = AssetStatus.Paused

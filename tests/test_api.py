@@ -161,6 +161,25 @@ class TestPauseUnpause:
 
 
 # ---------------------------------------------------------------------------
+# clear_failure
+# ---------------------------------------------------------------------------
+
+class TestClearFailure:
+    def test_publishes_clear_failure_all(self):
+        with patch(PUBLISH) as mock_pub:
+            api.clear_failure("g")
+        body = mock_pub.call_args[0][1]
+        assert body["type"] == "clear_failure"
+        assert body["asset_key"] is None
+
+    def test_publishes_clear_failure_specific_asset(self):
+        with patch(PUBLISH) as mock_pub:
+            api.clear_failure("g", asset_key="x")
+        body = mock_pub.call_args[0][1]
+        assert body["asset_key"] == "x"
+
+
+# ---------------------------------------------------------------------------
 # schedule / unschedule
 # ---------------------------------------------------------------------------
 

@@ -53,6 +53,7 @@ The remaining functions communicate with a running
 .. autofunction:: fwirl.api.refresh
 .. autofunction:: fwirl.api.pause
 .. autofunction:: fwirl.api.unpause
+.. autofunction:: fwirl.api.clear_failure
 .. autofunction:: fwirl.api.schedule
 .. autofunction:: fwirl.api.unschedule
 .. autofunction:: fwirl.api.shutdown

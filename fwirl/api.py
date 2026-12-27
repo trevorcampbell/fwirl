@@ -131,6 +131,22 @@ def unpause(graph_key, key=None, rabbit_url=__RABBIT_URL__):
     publish_msg(graph_key, {"type": "unpause", "key": key}, rabbit_url)
 
 
+def clear_failure(graph_key, asset_key=None, rabbit_url=__RABBIT_URL__):
+    """Mark failed assets in a running asset graph as ready to be rebuilt.
+
+    The assets are rebuilt on the next build pass.  This is needed for
+    assets with ``allow_retry=False``; other failed assets are retried
+    automatically.
+
+    Args:
+        graph_key: The string key of the running :class:`~fwirl.AssetGraph`.
+        asset_key: Optional string key of a specific failed asset to clear.
+            When ``None`` (the default) all failed assets are cleared.
+        rabbit_url: RabbitMQ connection URL.
+    """
+    publish_msg(graph_key, {"type": "clear_failure", "asset_key": asset_key}, rabbit_url)
+
+
 def schedule(graph_key, schedule_key, action, cron_string, asset_key=None, rabbit_url=__RABBIT_URL__):
     """Add a new recurring schedule to a running asset graph.
 

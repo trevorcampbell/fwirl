@@ -90,6 +90,22 @@ class TestRefreshWithParents:
         await g._refresh_asset(child)
         assert child.status == AssetStatus.Stale
 
+    @pytest.mark.parametrize("status,missing_first", [
+        (AssetStatus.Stale, False),  # never built
+        (AssetStatus.Current, False),  # deleted since its last refresh
+        (AssetStatus.Current, True),
+    ])
+    async def test_stale_when_parent_has_no_timestamp(self, status, missing_first):
+        other = MemoryAsset("other", initial_ts=plm.now())
+        other.status = AssetStatus.Current
+        missing = MemoryAsset("missing")  # no timestamp
+        missing.status = status
+        parents = [missing, other] if missing_first else [other, missing]
+        child = MemoryAsset("child", dependencies=parents, initial_ts=plm.now())
+        g = _graph_with(child)
+        await g._refresh_asset(child)
+        assert child.status == AssetStatus.Stale
+
     async def test_upstream_stopped_when_parent_is_paused(self):
         parent = MemoryAsset("parent", initial_ts=plm.now())
         parent.status = AssetStatus.Paused

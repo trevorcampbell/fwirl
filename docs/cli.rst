@@ -69,6 +69,16 @@ Resume a paused asset or schedule::
 
    fwirl unpause my_graph KEY
 
+``clear-failure``
+~~~~~~~~~~~~~~~~~
+
+Mark a failed asset, or all failed assets, as ready to be rebuilt::
+
+   fwirl clear-failure my_graph [--asset ASSET_KEY]
+
+The assets are rebuilt on the next build pass.  This is needed for assets with
+``allow_retry=False``; other failed assets are retried automatically.
+
 ``schedule``
 ~~~~~~~~~~~~
 

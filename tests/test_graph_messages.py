@@ -260,6 +260,28 @@ class TestSetAllowRetryMessage:
 
 
 # ---------------------------------------------------------------------------
+# clear_failure message
+# ---------------------------------------------------------------------------
+
+class TestClearFailureMessage:
+    @pytest.mark.parametrize("key,expected,warnings", [
+        ("x", [AssetStatus.Stale, AssetStatus.Failed], 0),
+        (None, [AssetStatus.Stale, AssetStatus.Stale], 0),
+        ("no-such-key", [AssetStatus.Failed, AssetStatus.Failed], 1),
+    ])
+    async def test_clears_failure(self, key, expected, warnings):
+        x = MemoryAsset("x")
+        y = MemoryAsset("y")
+        x.status = AssetStatus.Failed
+        y.status = AssetStatus.Failed
+        g = _graph_with(x, y)
+        with patch("fwirl.graph.logger.warning") as mock_warning:
+            await g._process_message({"type": "clear_failure", "asset_key": key})
+        assert [x.status, y.status] == expected
+        assert mock_warning.call_count == warnings
+
+
+# ---------------------------------------------------------------------------
 # None message (timeout)
 # ---------------------------------------------------------------------------
 

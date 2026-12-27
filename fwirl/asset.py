@@ -43,7 +43,8 @@ class Asset:
         subgroup: Optional sub-grouping label used for display purposes.
         allow_retry: When ``True`` (the default) a failed asset will be
             retried on the next build pass; when ``False`` a failed asset
-            stays in the ``Failed`` state until manually unpaused.
+            stays in the ``Failed`` state until its failure is cleared with
+            :meth:`~fwirl.AssetGraph.clear_failure`.
         properties: Optional dictionary of JSON-serializable metadata
             exposed by the UI.
 

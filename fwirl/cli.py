@@ -7,6 +7,7 @@ from .api import (
                  build as api_build,
                  pause as api_pause,
                  unpause as api_unpause,
+                 clear_failure as api_clear_failure,
                  schedule as api_schedule,
                  unschedule as api_unschedule,
                  shutdown as api_shutdown
@@ -81,6 +82,14 @@ cli.add_command(pause)
 def unpause(graph, key, rabbit_url):
     api_unpause(graph, key, rabbit_url)
 cli.add_command(unpause)
+
+@click.command()
+@click.argument("graph")
+@click.option("--asset", default=None)
+@click.option("--rabbit_url", default=__RABBIT_URL__)
+def clear_failure(graph, asset, rabbit_url):
+    api_clear_failure(graph, asset, rabbit_url)
+cli.add_command(clear_failure)
 
 @click.command()
 @click.argument("graph")

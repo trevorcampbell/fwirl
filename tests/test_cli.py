@@ -142,6 +142,23 @@ class TestPauseUnpause:
 
 
 # ---------------------------------------------------------------------------
+# clear-failure
+# ---------------------------------------------------------------------------
+
+class TestClearFailure:
+    def test_clear_all_failures(self, runner):
+        with patch(f"{_API}.api_clear_failure") as mock:
+            runner.invoke(cli, ["clear-failure", "g"])
+        assert mock.call_args[0][0] == "g"
+        assert mock.call_args[0][1] is None
+
+    def test_clear_failure_of_specific_asset(self, runner):
+        with patch(f"{_API}.api_clear_failure") as mock:
+            runner.invoke(cli, ["clear-failure", "g", "--asset", "x"])
+        assert mock.call_args[0][1] == "x"
+
+
+# ---------------------------------------------------------------------------
 # schedule / unschedule
 # ---------------------------------------------------------------------------
 

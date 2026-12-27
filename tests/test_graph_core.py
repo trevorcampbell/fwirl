@@ -190,6 +190,37 @@ class TestPauseUnpauseAsset:
 
 
 # ---------------------------------------------------------------------------
+# clear failure
+# ---------------------------------------------------------------------------
+
+class TestClearFailure:
+    def test_marks_failed_asset_stale(self, populated_graph):
+        g, a, b, c = populated_graph
+        a.status = AssetStatus.Failed
+        b.status = AssetStatus.Failed
+        g.clear_failure(a)
+        assert a.status == AssetStatus.Stale
+        assert b.status == AssetStatus.Failed
+
+    def test_clears_all_failures_by_default(self, populated_graph):
+        g, a, b, c = populated_graph
+        a.status = AssetStatus.Failed
+        b.status = AssetStatus.Current
+        c.status = AssetStatus.Failed
+        g.clear_failure()
+        assert a.status == AssetStatus.Stale
+        assert b.status == AssetStatus.Current
+        assert c.status == AssetStatus.Stale
+
+    @pytest.mark.parametrize("status", [s for s in AssetStatus if s != AssetStatus.Failed])
+    def test_other_statuses_are_unchanged(self, populated_graph, status):
+        g, a, b, c = populated_graph
+        a.status = status
+        g.clear_failure(a)
+        assert a.status == status
+
+
+# ---------------------------------------------------------------------------
 # pause / unpause schedule
 # ---------------------------------------------------------------------------
 

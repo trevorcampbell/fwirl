@@ -408,7 +408,8 @@ class AssetGraph:
         Args:
             asset: The :class:`~fwirl.Asset` to update.
             allow_retry: ``True`` to retry failures automatically, ``False``
-                to keep the asset ``Failed`` until it is manually unpaused.
+                to keep the asset ``Failed`` until :meth:`clear_failure`
+                is called.
         """
         logger.info(f"Setting allow_retry={allow_retry} for asset {asset}")
         asset.allow_retry = allow_retry
@@ -431,6 +432,23 @@ class AssetGraph:
         """
         logger.info(f"Unpausing asset {asset}")
         asset.status = AssetStatus.Stale
+
+    def clear_failure(self, asset=None):
+        """Mark a failed asset as :attr:`~fwirl.AssetStatus.Stale` so it
+        will be rebuilt on the next build pass.
+
+        This is needed for assets with ``allow_retry=False``, which otherwise
+        stay ``Failed``.  Assets that have not failed are left unchanged.
+
+        Args:
+            asset: The :class:`~fwirl.Asset` to clear.  When ``None`` (the
+                default) all failed assets are cleared.
+        """
+        assets = self.graph if asset is None else [asset]
+        for _asset in assets:
+            if _asset.status == AssetStatus.Failed:
+                logger.info(f"Clearing failure of asset {_asset}")
+                _asset.status = AssetStatus.Stale
 
     def _get_message(self, timeout):
         try:
@@ -566,6 +584,13 @@ class AssetGraph:
             asset = self._asset_by_key(msg["key"])
             if asset is not None and isinstance(msg.get("value"), bool):
                 self.set_allow_retry(asset, msg["value"])
+
+        if msg["type"] == "clear_failure":
+            asset = self._asset_by_key(msg["asset_key"])
+            if asset is None and msg["asset_key"] is not None:
+                logger.warning(f"Tried to clear failure of asset {msg['asset_key']}, but it is not in the graph. Skipping.")
+            else:
+                self.clear_failure(asset)
 
         if msg["type"] == "schedule":
             asset = None
@@ -925,7 +950,9 @@ class AssetGraph:
             # don't try to compute timestamps if any parent is paused, since they may not exist (and have no cached ts)
             if parent.status != AssetStatus.Unavailable and (not any_paused_failed):
                 ts = await parent.timestamp()
-                if latest_parent_timestamp == AssetStatus.Unavailable:
+                if ts == AssetStatus.Unavailable:
+                    any_stale_unav = True
+                elif latest_parent_timestamp == AssetStatus.Unavailable:
                     latest_parent_timestamp = ts
                 else:
                     latest_parent_timestamp = latest_parent_timestamp if latest_parent_timestamp > ts else ts
