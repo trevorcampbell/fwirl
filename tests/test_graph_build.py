@@ -1,5 +1,6 @@
 """Tests for AssetGraph._build_asset and full build passes."""
 import asyncio
+from unittest.mock import AsyncMock
 
 import pendulum as plm
 import pytest
@@ -97,6 +98,33 @@ class TestBuildAsset:
 # ---------------------------------------------------------------------------
 # Full build pass
 # ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("operation", ["build", "refresh"])
+@pytest.mark.parametrize("subset", [False, True])
+def test_schedule_breaks_dependency_ties_by_key(operation, subset):
+    root = MemoryAsset("z-root")
+    second = MemoryAsset("b", dependencies=[root])
+    first = MemoryAsset("a", dependencies=[root])
+    leaf = MemoryAsset("0-leaf", dependencies=[first, second])
+    g = _graph_with(root)
+    # Insert siblings separately in reverse order, independent of the hash seed.
+    for asset in (second, first, leaf):
+        g.add_assets([asset])
+    if subset:
+        g.add_assets([MemoryAsset("unrelated")])
+    g._refresh_asset = AsyncMock()
+    g._build_asset = AsyncMock(return_value=BuildResult.Skipped)
+
+    if operation == "build":
+        g.build(leaf if subset else None)
+    else:
+        g.refresh(root if subset else None)
+
+    expected = [root, first, second, leaf]
+    assert [call.args[0] for call in g._refresh_asset.call_args_list] == expected
+    if operation == "build":
+        assert [call.args[0] for call in g._build_asset.call_args_list] == expected
+
 
 class TestFullBuild:
     def test_build_all_unavailable(self):

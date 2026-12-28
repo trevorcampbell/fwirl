@@ -64,6 +64,11 @@ async def wait_for_dependencies(task, parents):
     result = await task
     return result
 
+def _asset_order(graph):
+    """Visit dependencies first, breaking ties by the asset's string key."""
+    return list(nx.lexicographical_topological_sort(graph, key=lambda asset: asset.key))
+
+
 class AssetGraph:
     """A directed acyclic graph of :class:`~fwirl.Asset` objects with a
     built-in scheduler and messaging interface.
@@ -72,6 +77,10 @@ class AssetGraph:
     assets, tracks their statuses, and orchestrates builds and refreshes both
     on demand and on a cron-based schedule.  It can also receive commands at
     runtime through RabbitMQ by calling :meth:`run`.
+
+    Builds and refreshes schedule assets in dependency order. Among eligible
+    assets the lexicographically smallest key comes first. Independent tasks
+    can still run concurrently and finish in a different order.
 
     Args:
         key: A unique string identifier for this graph.  The same key is
@@ -774,7 +783,7 @@ class AssetGraph:
     async def _refresh(self, assets = None):
         if not assets:
             logger.info(f"Refreshing all assets")
-            sorted_nodes = list(nx.topological_sort(self.graph))
+            sorted_nodes = _asset_order(self.graph)
         else:
             logger.info(f"Refreshing assets downstream of (and including) {assets}")
             if isinstance(assets, Asset):
@@ -784,7 +793,7 @@ class AssetGraph:
                 nodes_to_refresh.append(asset)
                 nodes_to_refresh.extend(nx.descendants(self.graph, asset))
             sg = self.graph.subgraph(nodes_to_refresh)
-            sorted_nodes = list(nx.topological_sort(sg))
+            sorted_nodes = _asset_order(sg)
 
         required_resources = set()
         for asset in sorted_nodes:
@@ -812,7 +821,7 @@ class AssetGraph:
         while True: # keep rebuilding until graph structure doesn't change
             if not assets:
                 logger.info(f"Building all assets")
-                sorted_nodes = list(nx.topological_sort(self.graph))
+                sorted_nodes = _asset_order(self.graph)
             else:
                 logger.info(f"Building assets upstream of (and including) {assets}")
                 if isinstance(assets, Asset):
@@ -822,7 +831,7 @@ class AssetGraph:
                     nodes_to_build.append(asset)
                     nodes_to_build.extend(nx.ancestors(self.graph, asset))
                 sg = self.graph.subgraph(nodes_to_build)
-                sorted_nodes = list(nx.topological_sort(sg))
+                sorted_nodes = _asset_order(sg)
 
             required_resources = set()
             for asset in sorted_nodes:
@@ -1049,11 +1058,11 @@ class AssetGraph:
         for gr in groupings:
             if gr == '__singletons__':
                 sg = self.graph.subgraph(groupings[gr])
-                groupings[gr] = list(nx.topological_sort(sg))
+                groupings[gr] = _asset_order(sg)
                 continue
             for sb in groupings[gr]:
                 sg = self.graph.subgraph(groupings[gr][sb])
-                groupings[gr][sb] = list(nx.topological_sort(sg))
+                groupings[gr][sb] = _asset_order(sg)
         return groupings
 
     def summarize(self, display=True):
